@@ -1688,6 +1688,8 @@ final class YoutubeiResponses {
         if (poll) {
             renderer.setPoll(true);
             renderer.addRawField(24, rawField(99391126, post.poll.renderer()));
+        } else if (post.video != null) {
+            renderer.addRawField(24, rawField(50630979, communityVideo(post.video).toByteArray()));
         } else if (!post.image.isEmpty()) {
             VideoListProto.CommunityPostRenderer.Attachment.Image image =
                     new VideoListProto.CommunityPostRenderer.Attachment.Image()
@@ -1706,6 +1708,23 @@ final class YoutubeiResponses {
         }
         return new VideoListProto.CommunityPostThreadRenderer().setPost(
                 new VideoListProto.CommunityPostThreadRenderer.PostWrapper().setPost(renderer));
+    }
+
+    private static VideoListProto.CompactVideoRenderer communityVideo(InnertubeEndpoint.Video video) {
+        VideoListProto.AuthorData author = browseAuthor(video.channel, video.channelId);
+        String thumbnail = video.thumbnail.isEmpty() ? hqThumbnail(video.id) : video.thumbnail;
+        return new VideoListProto.CompactVideoRenderer()
+                .setVideoId(video.id)
+                .setThumblist(browseThumbnails(thumbnail, 480, 360))
+                .setTitleData(browseRuns(video.title))
+                .setShortAuthorData(author)
+                .setLongAuthorData(author)
+                .setPublishedTimeText(browseRuns(relativeTime(video.published, System.currentTimeMillis())))
+                .setViewCountText(browseRuns(video.views))
+                .setShortViewCounts(browseRuns(video.views))
+                .setLengthText(browseRuns(lengthText(video.duration)))
+                .setNavData(new VideoListProto.NavigationData().setNavProperties(
+                        new VideoListProto.NavigationData.NavData().setNavId(video.id)));
     }
 
     // A post's row of the comment view (12.45.56): commentRenderer acey field 10 = union acec

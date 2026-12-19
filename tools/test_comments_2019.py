@@ -36,6 +36,11 @@ class Comments2019Check {
     }
     static class InnertubeEndpoint {
         static boolean isValidVideoId(String id) { return id.matches("[A-Za-z0-9_-]{11}"); }
+        static class Video {
+            String id = "abcdefghijk", title = "Attached video", channel = "Video author",
+                channelId = "UCvideo", thumbnail = "https://example.com/video.jpg",
+                views = "30 views", duration = "4:09", published = "2 days ago";
+        }
         static class Comment {
             String id = "Ugz123", videoId = "abcdefghijk", author = "Creator",
                 authorId = "", avatar = "", text = "Hello", published = "1 month ago",
@@ -54,6 +59,7 @@ class Comments2019Check {
                 undislikeAction = "undislike", voteStatus = "";
             int imageWidth = 480, imageHeight = 270, imageFullWidth = 1440, imageFullHeight = 810;
             DummyPoll poll;
+            InnertubeEndpoint.Video video;
             final List<String[]> runs = new java.util.ArrayList<String[]>();
         }
     }
@@ -65,6 +71,8 @@ class Comments2019Check {
     static boolean isPolish() { return false; }
     static long parseCount(String value) { return value.isEmpty() ? 0 : Long.parseLong(value); }
     static String relativeTime(String s, long now) { return s; }
+    static String lengthText(String s) { return s; }
+    static String hqThumbnail(String id) { return "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg"; }
     static VideoListProto.Thumbnails browseThumbnails(String url, int w, int h) {
         return new VideoListProto.Thumbnails().addThumb(new VideoListProto.Thumbnails.Thumbnail()
                 .setUrl(url).setWidth(w).setHeight(h));
@@ -87,9 +95,11 @@ class Comments2019Check {
     "    private static byte[] shareMenu(",
     "    private static byte[] commentMenu(",
     "    private static byte[] stringField(",
+    "    private static VideoListProto.AuthorData browseAuthor(",
     "    private static byte[] postMenu(",
     "    private static VideoListProto.TextRuns postRuns(",
     "    private static VideoListProto.CommunityPostThreadRenderer communityPost(",
+    "    private static VideoListProto.CompactVideoRenderer communityVideo(",
     "    private static byte[] postActionButtons(",
     "    private static AndroidFullNextProto.ButtonEndpoint nativeShareEndpoint(",
     "    private static byte[] actionButtons(",
@@ -213,6 +223,27 @@ class Comments2019Check {
         check(!has(postRenderer, 24), "text-only post has no image attachment");
         postRenderer = field(field(reader(communityPost(post).toByteArray()), 1), 62285947);
         check(integer(field(postRenderer, 59), 1) == 1, "text-only post uses the native style");
+        post.video = new InnertubeEndpoint.Video();
+        post.text = "";
+        postRenderer = field(field(reader(communityPost(post).toByteArray()), 1), 62285947);
+        ProtoReader video = field(field(postRenderer, 24), 50630979);
+        check(string(video, 1).equals(post.video.id), "native video attachment id");
+        video = field(field(field(field(reader(communityPost(post).toByteArray()), 1), 62285947), 24), 50630979);
+        check(string(field(field(video, 2), 1), 1).equals(post.video.thumbnail), "video thumbnail");
+        video = field(field(field(field(reader(communityPost(post).toByteArray()), 1), 62285947), 24), 50630979);
+        check(string(field(field(video, 3), 1), 1).equals(post.video.title), "video title");
+        video = field(field(field(field(reader(communityPost(post).toByteArray()), 1), 62285947), 24), 50630979);
+        check(string(field(field(video, 4), 1), 1).equals(post.video.channel), "video author");
+        video = field(field(field(field(reader(communityPost(post).toByteArray()), 1), 62285947), 24), 50630979);
+        check(string(field(field(video, 6), 1), 1).equals(post.video.views), "video views");
+        video = field(field(field(field(reader(communityPost(post).toByteArray()), 1), 62285947), 24), 50630979);
+        check(string(field(field(video, 7), 1), 1).equals("4:09"), "video duration");
+        video = field(field(field(field(reader(communityPost(post).toByteArray()), 1), 62285947), 24), 50630979);
+        check(string(field(field(video, 8), 48687757), 1).equals(post.video.id), "video watch navigation");
+        post.video.thumbnail = "";
+        video = field(field(field(field(reader(communityPost(post).toByteArray()), 1), 62285947), 24), 50630979);
+        check(string(field(field(video, 2), 1), 1).contains(post.video.id), "fallback video thumbnail");
+        post.video = null;
         post.poll = new DummyPoll();
         postRenderer = field(field(reader(communityPost(post).toByteArray()), 1), 62285947);
         check(integer(postRenderer, 42) == 10, "demo poll starts unselected");

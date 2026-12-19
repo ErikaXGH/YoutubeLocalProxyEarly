@@ -934,6 +934,7 @@ public class ChannelEndpoint implements Endpoint {
         int imageFullWidth = 1440;
         int imageFullHeight = 1440;
         DummyPoll poll;
+        InnertubeEndpoint.Video video;
         /** youtube.com's performCommentActionEndpoint tokens of the like and dislike toggles. */
         String likeAction = "";
         String unlikeAction = "";
@@ -1046,7 +1047,8 @@ public class ChannelEndpoint implements Endpoint {
                         limit + POSTS_PER_PAGE);
                 for (JSONObject renderer : threads) {
                     Post post = parsePost(renderer);
-                    if (post.text.isEmpty() && post.image.isEmpty() && post.poll == null) continue;
+                    if (post.text.isEmpty() && post.image.isEmpty()
+                            && post.poll == null && post.video == null) continue;
                     if (containsPost(loaded.posts, post.id)) continue;
                     loaded.posts.add(post);
                 }
@@ -1094,6 +1096,7 @@ public class ChannelEndpoint implements Endpoint {
         JSONObject poll = attachment == null ? null : attachment.optJSONObject("pollRenderer");
         if (poll == null && attachment != null) poll = attachment.optJSONObject("backstagePollRenderer");
         if (poll != null) post.poll = parseDemoPoll(poll);
+        post.video = parsePostVideo(attachment);
         JSONObject image = attachment == null ? null : attachment.optJSONObject("backstageImageRenderer");
         if (image != null) {
             // Not the largest copy: the apps draw a post at the width of the screen, and the
@@ -1142,6 +1145,15 @@ public class ChannelEndpoint implements Endpoint {
             if (run != null) post.runs.add(new String[]{run.optString("text", ""), runLink(run)});
         }
         return post;
+    }
+
+    private static InnertubeEndpoint.Video parsePostVideo(JSONObject attachment) {
+        if (attachment == null) return null;
+        JSONObject renderer = attachment.optJSONObject("videoRenderer");
+        if (renderer == null) renderer = attachment.optJSONObject("compactVideoRenderer");
+        if (renderer == null) return null;
+        InnertubeEndpoint.Video video = InnertubeEndpoint.parseVideo(renderer);
+        return InnertubeEndpoint.isValidVideoId(video.id) ? video : null;
     }
 
     private static DummyPoll parseDemoPoll(JSONObject poll) {

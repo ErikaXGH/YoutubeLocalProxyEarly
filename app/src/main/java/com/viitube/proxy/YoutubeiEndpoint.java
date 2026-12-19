@@ -1267,7 +1267,7 @@ public class YoutubeiEndpoint implements Endpoint {
     /** More posts of a channel's Community tab. */
     private NanoHTTPD.Response communityPage(String channelId, int offset, Config config,
                                              Context context) throws Exception {
-        String key = "community_" + channelId + "_" + offset
+        String key = "community_video1_" + channelId + "_" + offset
                 + (YoutubeiResponses.isClient143853() ? "_share14_poststyle1_poll2"
                 : YoutubeiResponses.supportsNativeCommunityPosts() ? "_post15_poll2" : "")
                 + (YouTubeAuth.signedIn() ? "_signed" : "_anonymous");
@@ -1419,7 +1419,7 @@ public class YoutubeiEndpoint implements Endpoint {
         boolean withCommunity = clientMajorVersion >= YoutubeiResponses.COMMUNITY_TAB_VERSION;
         AccountActions.refreshSubscriptions(config);
         boolean own = YouTubeAuth.signedIn() && channelId.equals(ownChannel(config));
-        String key = "channel4_" + channelId + (withCommunity ? "_c" : "")
+        String key = "channel4_" + channelId + (withCommunity ? "_c_video1" : "")
                 + (YoutubeiResponses.isClient143853() ? "_bell1_featured2_poststyle1_poll2"
                 : YoutubeiResponses.supportsNativeCommunityPosts() ? "_post15_poll2" : "")
                 + (sort >= 0 ? "_sort" + sort : "")
